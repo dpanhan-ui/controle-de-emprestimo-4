@@ -1,6 +1,10 @@
 # Private database
 Empr.mdb
 
+# Gradle outputs
+/.gradle/
+/build/
+
 # Delphi build artifacts
 *.dcu
 *.ddp

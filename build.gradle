@@ -1,0 +1,64 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'dpanhan'
+version = '0.1.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'io.github.spannm:ucanaccess:5.1.3'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'dpanhan.proof.MdbProof'
+}
+
+def originalMdb = layout.projectDirectory.file('Empr.mdb')
+def proofCopy = layout.buildDirectory.file('proof/Empr-proof-copy.mdb')
+
+tasks.register('prepareMdbCopy') {
+    group = 'verification'
+    description = 'Creates a fresh disposable copy of the ignored local MDB.'
+    inputs.file(originalMdb).optional()
+    outputs.file(proofCopy)
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!originalMdb.asFile.isFile()) {
+            throw new GradleException('Place the ignored local Empr.mdb in the project root first.')
+        }
+        def copy = proofCopy.get().asFile
+        copy.parentFile.mkdirs()
+        java.nio.file.Files.copy(
+                originalMdb.asFile.toPath(),
+                copy.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+tasks.named('test') {
+    dependsOn tasks.named('prepareMdbCopy')
+    useJUnitPlatform()
+    systemProperty 'mdb.copy', proofCopy.get().asFile.absolutePath
+}
+
+tasks.register('proveMdb', JavaExec) {
+    group = 'verification'
+    description = 'Proves UCanAccess read/write/integrity on a disposable MDB copy.'
+    dependsOn tasks.named('prepareMdbCopy')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = application.mainClass
+    args proofCopy.get().asFile.absolutePath
+}
