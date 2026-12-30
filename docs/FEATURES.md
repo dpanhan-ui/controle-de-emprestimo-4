@@ -1,5 +1,11 @@
 # Funcionalidades
 
+## Fundação Java desktop
+
+A aplicação Java 25 abre uma janela Swing com o look-and-feel do sistema e uma navegação inicial para empréstimos e relatórios. Esses fluxos permanecem desabilitados enquanto não forem implementados nas próximas etapas.
+
+Na primeira execução, a pessoa operadora seleciona um MDB existente. A aplicação valida a abertura e a presença de `Empresta` e seus campos observados antes de salvar o caminho nas preferências do usuário. Uma configuração existente é revalidada na inicialização; problemas são exibidos claramente e não resultam na criação de um banco vazio.
+
 ## Cadastro
 
 A tela `Cadastro de Aparelhos` permite informar:

@@ -11,6 +11,8 @@ Data Source=Empr.mdb
 
 O arquivo não está versionado, conforme `.gitignore`. A distribuição ou execução deve possuir uma cópia válida do banco.
 
+A aplicação Java guarda por usuário o caminho do arquivo MDB selecionado. Antes de salvar uma nova configuração, verifica que o arquivo pode ser aberto via UCanAccess e contém a tabela `Empresta` e os campos listados abaixo. A verificação não cria nem altera o esquema do banco.
+
 ## Tabela principal: Empresta
 
 Os campos abaixo são inferidos diretamente das consultas e componentes do código:
