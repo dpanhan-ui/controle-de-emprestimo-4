@@ -25,7 +25,7 @@ Os campos abaixo são inferidos diretamente das consultas e componentes do códi
 | `DataEmprestimo` | Data do empréstimo |
 | `Endereco` | Endereço do beneficiário |
 | `Nome` | Nome do beneficiário |
-| `RG` | Documento do beneficiário |
+| `RG` | Documento do Responsável (mapeamento de domínio definido pela especificação Java) |
 | `Telefone` | Telefone do beneficiário |
 | `Responsavel` | Nome do responsável |
 | `TelefoneResponsavel` | Telefone do responsável |
@@ -44,6 +44,8 @@ O esquema completo, tipos, índices, chave primária e restrições não estão 
 - Registro: `SELECT * FROM Empresta WHERE Id = ...`
 - Estatística: `SELECT Aparelho, Count(Aparelho) ... GROUP BY Aparelho`
 - Relatório: `SELECT * FROM Empresta`, com filtro opcional por IDs e ordenação.
+
+A consulta Java do relatório usa parâmetros JDBC para os IDs selecionados e ordena pelos campos existentes. Uma seleção vazia não gera filtro e inclui todos os registros; o fluxo é somente leitura.
 
 ### Atualização
 

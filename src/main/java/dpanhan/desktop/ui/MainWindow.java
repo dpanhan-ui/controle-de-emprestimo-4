@@ -3,6 +3,7 @@ package dpanhan.desktop.ui;
 import dpanhan.desktop.config.MdbPathSettings;
 import dpanhan.desktop.persistence.DatabaseValidationException;
 import dpanhan.desktop.persistence.MdbDatabaseValidator;
+import dpanhan.desktop.report.JdbcLoanReportRepository;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -10,6 +11,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.util.concurrent.ExecutionException;
 import java.util.prefs.BackingStoreException;
 import javax.swing.BorderFactory;
@@ -32,7 +34,9 @@ public final class MainWindow extends JFrame {
     private final MdbDatabaseValidator databaseValidator;
     private final JLabel databaseStatus = new JLabel("Nenhum banco MDB configurado.", SwingConstants.CENTER);
     private final JButton selectDatabaseButton = new JButton("Selecionar banco MDB…");
+    private final JMenuItem prepareReportItem = new JMenuItem("Preparar relatório");
     private boolean validationRunning;
+    private Path validatedDatabase;
 
     public MainWindow(MdbPathSettings pathSettings, MdbDatabaseValidator databaseValidator) {
         super("Controle de Empréstimos");
@@ -76,7 +80,9 @@ public final class MainWindow extends JFrame {
 
         JMenu reportsMenu = new JMenu("Relatórios");
         reportsMenu.add(unavailableItem("Estatísticas por aparelho"));
-        reportsMenu.add(unavailableItem("Preparar relatório"));
+        prepareReportItem.setEnabled(false);
+        prepareReportItem.addActionListener(event -> openReportSelection());
+        reportsMenu.add(prepareReportItem);
 
         JMenu databaseMenu = new JMenu("Banco de dados");
         JMenuItem selectDatabase = new JMenuItem("Selecionar banco MDB…");
@@ -149,6 +155,8 @@ public final class MainWindow extends JFrame {
                 try {
                     get();
                     pathSettings.save(candidate);
+                    validatedDatabase = candidate.toAbsolutePath().normalize();
+                    prepareReportItem.setEnabled(true);
                     databaseStatus.setText("MDB validado: " + candidate.getFileName());
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -168,5 +176,15 @@ public final class MainWindow extends JFrame {
     private void showDatabaseError(String message) {
         databaseStatus.setText("O banco MDB precisa ser selecionado e validado.");
         JOptionPane.showMessageDialog(this, message, "Banco MDB inválido", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void openReportSelection() {
+        if (validatedDatabase == null) {
+            return;
+        }
+        Path database = validatedDatabase;
+        JdbcLoanReportRepository repository = new JdbcLoanReportRepository(
+                () -> DriverManager.getConnection("jdbc:ucanaccess://" + database));
+        new ReportSelectionDialog(this, repository).setVisible(true);
     }
 }

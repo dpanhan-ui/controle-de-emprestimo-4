@@ -2,9 +2,11 @@
 
 ## Fundação Java desktop
 
-A aplicação Java 25 abre uma janela Swing com o look-and-feel do sistema e uma navegação inicial para empréstimos e relatórios. Esses fluxos permanecem desabilitados enquanto não forem implementados nas próximas etapas.
+A aplicação Java 25 abre uma janela Swing com o look-and-feel do sistema e uma navegação inicial para empréstimos e relatórios. O cadastro/consulta e as estatísticas permanecem desabilitados enquanto não forem implementados nas próximas etapas.
 
 Na primeira execução, a pessoa operadora seleciona um MDB existente. A aplicação valida a abertura e a presença de `Empresta` e seus campos observados antes de salvar o caminho nas preferências do usuário. Uma configuração existente é revalidada na inicialização; problemas são exibidos claramente e não resultam na criação de um banco vazio.
+
+Após validar o MDB, **Preparar relatório** fica disponível no menu **Relatórios**.
 
 ## Cadastro
 
@@ -56,6 +58,14 @@ A tela permite:
 Quando nenhum registro é selecionado, a consulta usa todos os empréstimos. Quando registros são selecionados, o SQL limita a consulta pelos IDs escolhidos.
 
 A visualização usa QuickReport em modo maximizado e ajuste para largura da página.
+
+### Relatório Java
+
+O fluxo migrado para Swing usa os registros do MDB validado e oferece seleção individual, quatro ordenações (nome, aparelho, data mais antiga e mais recente), pré-visualização paginada, impressão e exportação explícita por **Salvar PDF como…**. Sem registros marcados, o relatório inclui todos os empréstimos.
+
+O modelo JasperReports em `src/main/resources/reports/loan-report.jrxml` repete o cabeçalho institucional e as colunas em cada página, inclui endereço/cidade, os telefones, RG do Responsável e o texto de local/data. A seleção só lê o MDB; criar ou compartilhar um PDF exige escolher o destino no diálogo.
+
+Detalhes de versões/licenças e edição do modelo estão em [docs/REPORTING.md](REPORTING.md).
 
 ## Fluxo normal
 

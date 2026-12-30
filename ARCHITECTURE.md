@@ -13,7 +13,23 @@ flowchart TD
     D --> M[(MDB existente selecionado)]
 ```
 
-Os itens de navegação de empréstimos e relatórios permanecem desabilitados até que seus fluxos sejam implementados. A validação não cria, copia, move ou migra o banco.
+Os fluxos de empréstimos e estatísticas permanecem desabilitados até que sejam implementados. Após validar o MDB, o menu habilita a preparação de relatório. A validação não cria, copia, move ou migra o banco.
+
+### Relatório Java
+
+`ReportSelectionDialog` carrega uma lista somente leitura, envia seleção/ordenação à `JdbcLoanReportRepository` e apresenta o relatório paginado em `ReportPreviewDialog`. Os IDs são consultados por parâmetros; uma seleção vazia significa todos os registros. `JasperLoanReport` compila o JRXML, gera um `JasperPrint` para preview/impressão e só exporta PDF quando a pessoa escolhe **Salvar PDF como…** e um destino. O relatório não é gravado automaticamente.
+
+```mermaid
+flowchart LR
+    U[Operadora] --> S[Seleção e ordenação]
+    S --> R[Consulta JDBC somente leitura]
+    R --> D[(MDB validado)]
+    R --> J[JasperReports / JRXML]
+    J --> P[Preview e impressão]
+    P --> E[Salvar como PDF]
+```
+
+O relatório mantém a tabela e os campos observados no código Delphi, usa cabeçalho institucional repetido por página e mantém endereço/cidade, telefones, RG do Responsável e local/data.
 
 ## Estilo
 
