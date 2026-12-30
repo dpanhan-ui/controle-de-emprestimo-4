@@ -109,8 +109,7 @@ final class LoanManageDialog extends JDialog {
             @Override
             protected void done() {
                 setBusy(false);
-                try {
-                    Optional<Loan> loan = get();
+                SwingWorkerCompletion.handle(this, loan -> {
                     if (loan.isPresent()) {
                         editor.setLoan(loan.get());
                         loadedLoanId = id;
@@ -121,14 +120,13 @@ final class LoanManageDialog extends JDialog {
                         reloadList(null, null);
                     }
                     updateButtons();
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
+                }, exception -> {
                     showFailure("A consulta do empréstimo foi interrompida.");
                     restoreLoadedSelection();
-                } catch (ExecutionException exception) {
+                }, exception -> {
                     showFailure(failureMessage(exception, "Não foi possível carregar o empréstimo selecionado."));
                     restoreLoadedSelection();
-                }
+                });
             }
         }.execute();
     }
@@ -159,24 +157,24 @@ final class LoanManageDialog extends JDialog {
             protected void done() {
                 setBusy(false);
                 try {
-                    get();
-                    editor.setLoan(revised);
-                    loadedLoanId = revised.id();
-                    if (closeOnSuccess) {
-                        dispose();
-                    } else {
-                        reloadList(revised.id(), () -> {
-                            if (selectAfterSave != null && selectAfterSave != revised.id()) {
-                                selectLoan(selectAfterSave);
-                            }
-                        });
-                    }
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showFailure("A gravação foi interrompida. Tente novamente.");
-                } catch (ExecutionException exception) {
-                    showFailure(failureMessage(exception,
-                            "Não foi possível gravar as alterações. Verifique os dados e tente novamente."));
+                    SwingWorkerCompletion.handle(this, ignored -> {
+                        editor.setLoan(revised);
+                        loadedLoanId = revised.id();
+                        if (closeOnSuccess) {
+                            dispose();
+                        } else {
+                            reloadList(revised.id(), () -> {
+                                if (selectAfterSave != null && selectAfterSave != revised.id()) {
+                                    selectLoan(selectAfterSave);
+                                }
+                            });
+                        }
+                    }, exception -> {
+                        showFailure("A gravação foi interrompida. Tente novamente.");
+                    }, exception -> {
+                        showFailure(failureMessage(exception,
+                                "Não foi possível gravar as alterações. Verifique os dados e tente novamente."));
+                    });
                 } finally {
                     updateButtons();
                 }
@@ -209,17 +207,15 @@ final class LoanManageDialog extends JDialog {
             @Override
             protected void done() {
                 setBusy(false);
-                try {
-                    get();
+                SwingWorkerCompletion.handle(this, ignored -> {
                     loadedLoanId = -1;
                     editor.reset();
                     reloadList(null, null);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
+                }, exception -> {
                     showFailure("A remoção foi interrompida. Tente novamente.");
-                } catch (ExecutionException exception) {
+                }, exception -> {
                     showFailure(failureMessage(exception, "Não foi possível remover o empréstimo selecionado."));
-                }
+                });
             }
         }.execute();
     }
@@ -236,27 +232,27 @@ final class LoanManageDialog extends JDialog {
             protected void done() {
                 setBusy(false);
                 try {
-                    List<LoanSummary> loans = get();
-                    loadingList = true;
-                    listModel.clear();
-                    loans.forEach(listModel::addElement);
-                    if (selectedId != null) {
-                        for (int index = 0; index < listModel.size(); index++) {
-                            if (listModel.get(index).id() == selectedId) {
-                                loanList.setSelectedIndex(index);
-                                break;
+                    SwingWorkerCompletion.handle(this, loans -> {
+                        loadingList = true;
+                        listModel.clear();
+                        loans.forEach(listModel::addElement);
+                        if (selectedId != null) {
+                            for (int index = 0; index < listModel.size(); index++) {
+                                if (listModel.get(index).id() == selectedId) {
+                                    loanList.setSelectedIndex(index);
+                                    break;
+                                }
                             }
                         }
-                    }
-                    loadingList = false;
-                    if (afterReload != null) {
-                        afterReload.run();
-                    }
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
-                    showFailure("A atualização da lista foi interrompida.");
-                } catch (ExecutionException exception) {
-                    showFailure(failureMessage(exception, "Não foi possível atualizar a lista de empréstimos."));
+                        loadingList = false;
+                        if (afterReload != null) {
+                            afterReload.run();
+                        }
+                    }, exception -> {
+                        showFailure("A atualização da lista foi interrompida.");
+                    }, exception -> {
+                        showFailure(failureMessage(exception, "Não foi possível atualizar a lista de empréstimos."));
+                    });
                 } finally {
                     loadingList = false;
                     updateButtons();
