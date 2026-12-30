@@ -15,7 +15,6 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ExecutionException;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -99,15 +98,14 @@ public final class ReportSelectionDialog extends JDialog {
 
             @Override
             protected void done() {
-                try {
-                    tableModel.setLoans(get());
+                SwingWorkerCompletion.handle(this, loans -> {
+                    tableModel.setLoans(loans);
                     previewButton.setEnabled(true);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
+                }, exception -> {
                     showError("A leitura dos empréstimos foi interrompida.");
-                } catch (ExecutionException exception) {
+                }, exception -> {
                     showError("Não foi possível carregar os empréstimos para o relatório.");
-                }
+                });
             }
         }.execute();
     }
@@ -126,14 +124,13 @@ public final class ReportSelectionDialog extends JDialog {
             @Override
             protected void done() {
                 previewButton.setEnabled(true);
-                try {
-                    new ReportPreviewDialog(ReportSelectionDialog.this, get()).setVisible(true);
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
+                SwingWorkerCompletion.handle(this, print -> {
+                    new ReportPreviewDialog(ReportSelectionDialog.this, print).setVisible(true);
+                }, exception -> {
                     showError("A preparação do relatório foi interrompida.");
-                } catch (ExecutionException exception) {
+                }, exception -> {
                     showError("Não foi possível preparar o relatório selecionado.");
-                }
+                });
             }
         }.execute();
     }

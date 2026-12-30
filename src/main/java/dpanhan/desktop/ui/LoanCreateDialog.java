@@ -8,7 +8,6 @@ import java.awt.FlowLayout;
 import java.awt.Frame;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.util.concurrent.ExecutionException;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
@@ -72,8 +71,7 @@ final class LoanCreateDialog extends JDialog {
             @Override
             protected void done() {
                 setSaving(false);
-                try {
-                    get();
+                SwingWorkerCompletion.handle(this, ignored -> {
                     editor.reset();
                     if (closeAfterSave) {
                         dispose();
@@ -81,15 +79,14 @@ final class LoanCreateDialog extends JDialog {
                         JOptionPane.showMessageDialog(LoanCreateDialog.this,
                                 "Empréstimo cadastrado com sucesso.", "Cadastro", JOptionPane.INFORMATION_MESSAGE);
                     }
-                } catch (InterruptedException exception) {
-                    Thread.currentThread().interrupt();
+                }, exception -> {
                     showFailure("O cadastro foi interrompido. Tente novamente.");
-                } catch (ExecutionException exception) {
+                }, exception -> {
                     Throwable cause = exception.getCause();
                     showFailure(cause instanceof LoanPersistenceException
                             ? cause.getMessage()
                             : "Não foi possível cadastrar o empréstimo.");
-                }
+                });
             }
         }.execute();
     }
