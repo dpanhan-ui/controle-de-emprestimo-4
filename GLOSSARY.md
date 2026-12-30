@@ -12,9 +12,10 @@ Equipamento cedido por meio de um **Empréstimo**.
 
 **Beneficiário**:
 Pessoa que recebe ou utiliza o **Aparelho** emprestado.
+_Avoid_: Usuário como termo de domínio
 
 **Responsável**:
-Pessoa responsável pelo acompanhamento ou pela entrega do **Aparelho** associado ao **Empréstimo**.
+Pessoa responsável pelo acompanhamento ou pela entrega do **Aparelho** associado ao **Empréstimo**; pode ser a mesma pessoa que o **Beneficiário**.
 
 **Data do Empréstimo**:
 Data em que o **Aparelho** foi cedido ao **Beneficiário**.
