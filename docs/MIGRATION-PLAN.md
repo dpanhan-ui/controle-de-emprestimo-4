@@ -123,7 +123,7 @@ O uso de UCanAccess sobre um arquivo local não transforma Access em banco servi
 
 **Saída:** aceite funcional e operacional assinado, backup recuperável e procedimento de rollback ensaiado.
 
-O `jpackage` gera pacotes específicos do sistema operacional e deve ser executado no Windows para produzir o instalador Windows. O formato final (`.exe` ou `.msi`) e a política de assinatura podem ser definidos na fase de empacotamento.
+O `jpackage` gera pacotes específicos do sistema operacional e deve ser executado no Windows para produzir o MSI por usuário, com runtime incluído. O workflow Windows constrói e testa instalação, upgrade e desinstalação com dados sintéticos; assinatura do instalador permanece fora do escopo atual.
 
 ## Matriz mínima de aceite
 

@@ -28,6 +28,88 @@ dependencies {
 
 application {
     mainClass = 'dpanhan.desktop.DesktopApplication'
+    applicationName = 'ControleDeEmprestimos'
+}
+
+def windowsRuntimeImage = layout.buildDirectory.dir('windows-runtime')
+def windowsInstallerDirectory = layout.buildDirectory.dir('windows-installer')
+def packageJdk = javaToolchains.launcherFor(java.toolchain)
+def windowsAppVersion = providers.gradleProperty('windowsAppVersion').orElse(project.version.toString())
+
+tasks.register('buildWindowsRuntime') {
+    group = 'distribution'
+    description = 'Builds the Java runtime bundled into the Windows per-user installer.'
+    outputs.dir(windowsRuntimeImage)
+    doLast {
+        if (!System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+            throw new GradleException('The Windows runtime image must be built on Windows.')
+        }
+
+        def jdkHome = packageJdk.get().metadata.installationPath.asFile
+        def jlink = new File(jdkHome, 'bin/jlink.exe')
+        def runtime = windowsRuntimeImage.get().asFile
+        delete(runtime)
+        runtime.parentFile.mkdirs()
+
+        exec {
+            commandLine jlink.absolutePath,
+                    '--add-modules', 'java.se,jdk.unsupported,jdk.crypto.ec',
+                    '--strip-debug',
+                    '--no-header-files',
+                    '--no-man-pages',
+                    '--compress=2',
+                    '--output', runtime.absolutePath
+        }
+        if (!new File(runtime, 'bin/java.exe').isFile()) {
+            throw new GradleException('jlink did not produce the bundled Windows Java runtime.')
+        }
+    }
+}
+
+tasks.register('packageWindows') {
+    group = 'distribution'
+    description = 'Creates a per-user Windows MSI with a bundled Java runtime.'
+    dependsOn tasks.named('installDist'), tasks.named('buildWindowsRuntime')
+    inputs.property('windowsAppVersion', windowsAppVersion)
+    outputs.dir(windowsInstallerDirectory)
+    doLast {
+        if (!System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+            throw new GradleException('The Windows installer must be built on Windows.')
+        }
+
+        def jdkHome = packageJdk.get().metadata.installationPath.asFile
+        def jpackage = new File(jdkHome, 'bin/jpackage.exe')
+        def appLibDirectory = layout.buildDirectory.dir(
+                "install/${application.applicationName.get()}/lib").get().asFile
+        def mainJar = tasks.named('jar').get().archiveFile.get().asFile.name
+        def destination = windowsInstallerDirectory.get().asFile
+        delete(destination)
+        destination.mkdirs()
+
+        exec {
+            commandLine jpackage.absolutePath,
+                    '--type', 'msi',
+                    '--input', appLibDirectory.absolutePath,
+                    '--main-jar', mainJar,
+                    '--main-class', application.mainClass.get(),
+                    '--name', application.applicationName.get(),
+                    '--app-version', windowsAppVersion.get(),
+                    '--vendor', 'dpanhan',
+                    '--description', 'Controle de empréstimos de aparelhos',
+                    '--runtime-image', windowsRuntimeImage.get().asFile.absolutePath,
+                    '--dest', destination.absolutePath,
+                    '--win-per-user-install',
+                    '--win-menu',
+                    '--win-menu-group', 'Controle de Empréstimos',
+                    '--win-shortcut',
+                    '--win-upgrade-uuid', '2f45cba1-4f4e-4d3e-979d-cf8af52d2514'
+        }
+
+        def installers = fileTree(destination).matching { include '*.msi' }.files
+        if (installers.size() != 1 || installers.first().length() == 0) {
+            throw new GradleException("Expected one non-empty Windows MSI in ${destination}.")
+        }
+    }
 }
 
 def originalMdb = layout.projectDirectory.file('Empr.mdb')

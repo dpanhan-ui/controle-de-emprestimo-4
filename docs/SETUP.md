@@ -10,6 +10,18 @@ A fundação Java usa Java 25 e o Gradle Wrapper incluído. Em um ambiente com J
 
 Na primeira execução, selecione um arquivo `.mdb` existente. O caminho validado é salvo nas preferências do usuário do sistema operacional. A aplicação confirma que o arquivo pode ser aberto e contém `Empresta` e os campos observados em [DATA.md](DATA.md); arquivos ausentes, ilegíveis ou incompatíveis geram uma mensagem explícita. Nenhum banco vazio é criado como alternativa. A validação é executada fora da thread de eventos Swing.
 
+### Instalador Windows
+
+Em Windows com JDK 25 e WiX Toolset 3.14, gere o instalador por usuário com:
+
+```powershell
+.\gradlew.bat clean test packageWindows
+```
+
+O task `packageWindows` cria um runtime reduzido com `jlink` e o inclui no MSI via `jpackage`. O pacote e o runtime ficam em `build/windows-installer` e `build/windows-runtime`. O instalador oferece menu Iniciar e atalho; Java pré-instalado e privilégios de administrador não são requisitos. A integração contínua executa esse caminho em `windows-2022` e publica o MSI como artefato de workflow.
+
+Esse pacote instala somente a aplicação e o runtime. Ele não inclui nem procura `Empr.mdb`; selecione o MDB existente na primeira execução. As preferências de caminho ficam no armazenamento de preferências do usuário, fora da pasta de instalação. Atualizar ou desinstalar remove componentes da aplicação, não o MDB nem as preferências. Siga [WINDOWS-DEPLOYMENT.md](WINDOWS-DEPLOYMENT.md) para piloto, backup e rollback.
+
 Os testes da aplicação podem ser executados sem acessar o MDB local:
 
 ```sh
@@ -17,6 +29,8 @@ Os testes da aplicação podem ser executados sem acessar o MDB local:
 ```
 
 `./gradlew test` inclui também a prova UCanAccess da issue #3, que prepara uma cópia descartável do MDB local. Execute essa prova somente quando isso for apropriado para seu ambiente e usando o fluxo documentado em [UCANACCESS-PROOF.md](UCANACCESS-PROOF.md).
+
+O instalador Windows deve ser construído em Windows; `jpackage` não produz um instalador Windows a partir deste ambiente Linux. Nenhuma execução de instalador nativo é afirmada fora do workflow Windows.
 
 ## Aplicação Delphi legada
 
