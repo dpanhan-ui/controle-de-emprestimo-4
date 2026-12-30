@@ -1,0 +1,70 @@
+# Dados
+
+## Banco
+
+O projeto usa Microsoft Access em `Empr.mdb`, configurado por ADO:
+
+```text
+Provider=Microsoft.Jet.OLEDB.4.0
+Data Source=Empr.mdb
+```
+
+O arquivo não está versionado, conforme `.gitignore`. A distribuição ou execução deve possuir uma cópia válida do banco.
+
+## Tabela principal: Empresta
+
+Os campos abaixo são inferidos diretamente das consultas e componentes do código:
+
+| Campo | Uso observado |
+|---|---|
+| `Id` | Identificador usado em seleção, atualização e exclusão |
+| `Aparelho` | Tipo ou descrição do equipamento |
+| `Cidade` | Cidade do beneficiário |
+| `DataEmprestimo` | Data do empréstimo |
+| `Endereco` | Endereço do beneficiário |
+| `Nome` | Nome do beneficiário |
+| `RG` | Documento do beneficiário |
+| `Telefone` | Telefone do beneficiário |
+| `Responsavel` | Nome do responsável |
+| `TelefoneResponsavel` | Telefone do responsável |
+
+O esquema completo, tipos, índices, chave primária e restrições não estão presentes em scripts versionados.
+
+## Operações
+
+### Inserção
+
+`Cadastro.pas` executa `INSERT INTO Empresta (...) VALUES (...)`.
+
+### Consulta
+
+- Lista: `SELECT Id, Nome FROM Empresta ORDER BY Nome, Id`
+- Registro: `SELECT * FROM Empresta WHERE Id = ...`
+- Estatística: `SELECT Aparelho, Count(Aparelho) ... GROUP BY Aparelho`
+- Relatório: `SELECT * FROM Empresta`, com filtro opcional por IDs e ordenação.
+
+### Atualização
+
+`EditForm.pas` executa `UPDATE Empresta SET ... WHERE Id = ...`.
+
+### Exclusão
+
+`EditForm.pas` executa `DELETE FROM Empresta WHERE Id = ...`.
+
+## Datas
+
+A interface armazena a data digitada em texto e converte com `StrToDateTime`. O formato usado em SQL é `yyyy-mm-dd` dentro de delimitadores `#`, conforme sintaxe esperada pelo Jet/Access.
+
+Exemplo observado:
+
+```sql
+DataEmprestimo=#2026-12-30#
+```
+
+## Possíveis riscos
+
+- O projeto não usa consultas parametrizadas para cadastro e alteração.
+- Não há backup automático.
+- Não há migration ou seed para recriar o banco.
+- Dados pessoais ficam no arquivo MDB local.
+- Concorrência e integridade são controladas pelo Jet/Access e pelas telas.
