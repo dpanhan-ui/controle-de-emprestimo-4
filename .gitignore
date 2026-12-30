@@ -1,0 +1,7 @@
+# Private database
+Empr.mdb
+
+# Delphi build artifacts
+*.dcu
+*.ddp
+*.exe
