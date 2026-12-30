@@ -47,6 +47,8 @@ O esquema completo, tipos, índices, chave primária e restrições não estão 
 
 A aplicação Java consulta os campos observados em `LoanRepository`, ordena a lista por `Nome, Id`, carrega registros por `Id` e calcula os agrupamentos e o total sem modificar o banco.
 
+A consulta Java do relatório usa parâmetros JDBC para os IDs selecionados e ordena pelos campos existentes. Uma seleção vazia não gera filtro e inclui todos os registros; o fluxo é somente leitura.
+
 ### Atualização
 
 `EditForm.pas` executa `UPDATE Empresta SET ... WHERE Id = ...`.

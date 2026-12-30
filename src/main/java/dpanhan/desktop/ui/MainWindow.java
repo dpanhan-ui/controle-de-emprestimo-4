@@ -4,6 +4,7 @@ import dpanhan.desktop.config.MdbPathSettings;
 import dpanhan.desktop.loan.LoanRepository;
 import dpanhan.desktop.persistence.DatabaseValidationException;
 import dpanhan.desktop.persistence.MdbDatabaseValidator;
+import dpanhan.desktop.report.JdbcLoanReportRepository;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -11,6 +12,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.DriverManager;
 import java.util.concurrent.ExecutionException;
 import java.util.prefs.BackingStoreException;
 import javax.swing.BorderFactory;
@@ -36,6 +38,7 @@ public final class MainWindow extends JFrame {
     private final JMenuItem createLoanItem = new JMenuItem("Cadastrar empréstimo");
     private final JMenuItem manageLoansItem = new JMenuItem("Consultar e alterar empréstimos");
     private final JMenuItem statisticsItem = new JMenuItem("Estatísticas por aparelho");
+    private final JMenuItem prepareReportItem = new JMenuItem("Preparar relatório");
     private Path databasePath;
     private boolean validationRunning;
 
@@ -87,7 +90,9 @@ public final class MainWindow extends JFrame {
         statisticsItem.setEnabled(false);
         statisticsItem.addActionListener(event -> openStatistics());
         reportsMenu.add(statisticsItem);
-        reportsMenu.add(unavailableItem("Preparar relatório"));
+        prepareReportItem.setEnabled(false);
+        prepareReportItem.addActionListener(event -> openReportSelection());
+        reportsMenu.add(prepareReportItem);
 
         JMenu databaseMenu = new JMenu("Banco de dados");
         JMenuItem selectDatabase = new JMenuItem("Selecionar banco MDB…");
@@ -98,12 +103,6 @@ public final class MainWindow extends JFrame {
         menuBar.add(reportsMenu);
         menuBar.add(databaseMenu);
         return menuBar;
-    }
-
-    private static JMenuItem unavailableItem(String title) {
-        JMenuItem item = new JMenuItem(title);
-        item.setEnabled(false);
-        return item;
     }
 
     private void openCreateLoan() {
@@ -203,9 +202,20 @@ public final class MainWindow extends JFrame {
         JOptionPane.showMessageDialog(this, message, "Banco MDB inválido", JOptionPane.ERROR_MESSAGE);
     }
 
+    private void openReportSelection() {
+        if (databasePath == null) {
+            return;
+        }
+        Path database = databasePath;
+        JdbcLoanReportRepository repository = new JdbcLoanReportRepository(
+                () -> DriverManager.getConnection("jdbc:ucanaccess://" + database));
+        new ReportSelectionDialog(this, repository).setVisible(true);
+    }
+
     private void setLoanNavigationEnabled(boolean enabled) {
         createLoanItem.setEnabled(enabled);
         manageLoansItem.setEnabled(enabled);
         statisticsItem.setEnabled(enabled);
+        prepareReportItem.setEnabled(enabled);
     }
 }

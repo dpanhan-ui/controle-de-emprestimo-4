@@ -16,7 +16,23 @@ flowchart TD
     R --> D
 ```
 
-Após validar o caminho, a navegação ativa o cadastro, a consulta/alteração/remoção e as estatísticas. `LoanRepository` abre conexões UCanAccess por operação e usa consultas parametrizadas; I/O JDBC é executado em `SwingWorker`, mantendo as atualizações Swing na Event Dispatch Thread. A validação não cria, copia, move ou migra o banco.
+Após validar o caminho, a navegação ativa o cadastro, a consulta/alteração/remoção e as estatísticas. `LoanRepository` abre conexões UCanAccess por operação e usa consultas parametrizadas; I/O JDBC é executado em `SwingWorker`, mantendo as atualizações Swing na Event Dispatch Thread. O item de preparação de relatório também é habilitado após a validação. A validação não cria, copia, move ou migra o banco.
+
+### Relatório Java
+
+`ReportSelectionDialog` carrega uma lista somente leitura, envia seleção/ordenação à `JdbcLoanReportRepository` e apresenta o relatório paginado em `ReportPreviewDialog`. Os IDs são consultados por parâmetros; uma seleção vazia significa todos os registros. `JasperLoanReport` compila o JRXML, gera um `JasperPrint` para preview/impressão e só exporta PDF quando a pessoa escolhe **Salvar PDF como…** e um destino. O relatório não é gravado automaticamente.
+
+```mermaid
+flowchart LR
+    U[Operadora] --> S[Seleção e ordenação]
+    S --> R[Consulta JDBC somente leitura]
+    R --> D[(MDB validado)]
+    R --> J[JasperReports / JRXML]
+    J --> P[Preview e impressão]
+    P --> E[Salvar como PDF]
+```
+
+O relatório mantém a tabela e os campos observados no código Delphi, repete por página o cabeçalho institucional com a imagem estática extraída de `QRImage1.Picture.Data` e mantém endereço/cidade, telefones, RG do Responsável e local/data.
 
 ## Estilo
 
