@@ -53,9 +53,11 @@ tasks.register('prepareMdbCopy') {
 }
 
 tasks.named('test') {
-    dependsOn tasks.named('prepareMdbCopy')
     useJUnitPlatform()
-    systemProperty 'mdb.copy', proofCopy.get().asFile.absolutePath
+    if (originalMdb.asFile.isFile()) {
+        dependsOn tasks.named('prepareMdbCopy')
+        systemProperty 'mdb.copy', proofCopy.get().asFile.absolutePath
+    }
 }
 
 tasks.register('proveMdb', JavaExec) {

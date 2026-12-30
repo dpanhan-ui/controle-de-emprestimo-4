@@ -11,9 +11,12 @@ flowchart TD
     W --> V[Validador MDB em segundo plano]
     V --> D[UCanAccess JDBC]
     D --> M[(MDB existente selecionado)]
+    W --> L[Telas de empréstimos e estatísticas]
+    L --> R[LoanRepository]
+    R --> D
 ```
 
-Os fluxos de empréstimos e estatísticas permanecem desabilitados até que sejam implementados. Após validar o MDB, o menu habilita a preparação de relatório. A validação não cria, copia, move ou migra o banco.
+Após validar o caminho, a navegação ativa o cadastro, a consulta/alteração/remoção e as estatísticas. `LoanRepository` abre conexões UCanAccess por operação e usa consultas parametrizadas; I/O JDBC é executado em `SwingWorker`, mantendo as atualizações Swing na Event Dispatch Thread. O item de preparação de relatório também é habilitado após a validação. A validação não cria, copia, move ou migra o banco.
 
 ### Relatório Java
 
@@ -66,6 +69,8 @@ flowchart TD
 
 Os formulários secundários são exibidos como janelas modais a partir de `TFormMain`.
 
+Na aplicação Java, `MainWindow` só ativa as operações quando o MDB selecionado passa pela validação. `LoanCreateDialog`, `LoanManageDialog` e `LoanStatisticsDialog` compartilham o caminho selecionado e executam as operações pelo `LoanRepository`.
+
 ## Formulários
 
 ### FormMain
@@ -114,6 +119,8 @@ Data Source=Empr.mdb
 
 O caminho é relativo ao diretório de execução/configuração do projeto. A tabela principal observada no código é `Empresta`.
 
+A implementação Java não altera o esquema. Cadastro, consulta, alteração, remoção e estatísticas referenciam somente os campos observados e usam parâmetros para os valores. `RG` é apresentado junto ao Responsável, mantendo o nome físico legado da coluna. Cada operação JDBC abre e fecha sua própria conexão.
+
 ## Fluxos
 
 ### Cadastro
@@ -146,6 +153,25 @@ sequenceDiagram
     E->>DB: UPDATE por ID
 ```
 
+### Seleção e alteração na aplicação Java
+
+```mermaid
+sequenceDiagram
+    participant U as Pessoa operadora
+    participant E as LoanManageDialog
+    participant R as LoanRepository
+    participant DB as Empresta
+
+    U->>E: Seleciona empréstimo
+    E->>R: Consulta completa por ID
+    R->>DB: SELECT parametrizado
+    DB-->>E: Campos do empréstimo
+    U->>E: Altera qualquer campo
+    E->>E: Habilita gravação se os valores mudaram
+    E->>R: Atualiza por ID
+    R->>DB: UPDATE parametrizado
+```
+
 ## Dependências observadas
 
 - `ADODB`
@@ -163,6 +189,7 @@ sequenceDiagram
 - O banco é uma dependência binária privada e não está no repositório Git.
 - O projeto assume Windows e Jet OLEDB 4.0.
 - A maioria das regras está dentro dos handlers dos formulários.
+- A aplicação Java implementa cadastro, consulta/alteração/remoção e estatísticas; a preparação e a impressão do relatório ainda não estão habilitadas na interface Java.
 
 ## Direção de manutenção
 

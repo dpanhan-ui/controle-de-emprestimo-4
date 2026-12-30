@@ -1,6 +1,7 @@
 package dpanhan.desktop.ui;
 
 import dpanhan.desktop.config.MdbPathSettings;
+import dpanhan.desktop.loan.LoanRepository;
 import dpanhan.desktop.persistence.DatabaseValidationException;
 import dpanhan.desktop.persistence.MdbDatabaseValidator;
 import dpanhan.desktop.report.JdbcLoanReportRepository;
@@ -34,9 +35,12 @@ public final class MainWindow extends JFrame {
     private final MdbDatabaseValidator databaseValidator;
     private final JLabel databaseStatus = new JLabel("Nenhum banco MDB configurado.", SwingConstants.CENTER);
     private final JButton selectDatabaseButton = new JButton("Selecionar banco MDB…");
+    private final JMenuItem createLoanItem = new JMenuItem("Cadastrar empréstimo");
+    private final JMenuItem manageLoansItem = new JMenuItem("Consultar e alterar empréstimos");
+    private final JMenuItem statisticsItem = new JMenuItem("Estatísticas por aparelho");
     private final JMenuItem prepareReportItem = new JMenuItem("Preparar relatório");
+    private Path databasePath;
     private boolean validationRunning;
-    private Path validatedDatabase;
 
     public MainWindow(MdbPathSettings pathSettings, MdbDatabaseValidator databaseValidator) {
         super("Controle de Empréstimos");
@@ -75,11 +79,17 @@ public final class MainWindow extends JFrame {
         JMenuBar menuBar = new JMenuBar();
 
         JMenu loansMenu = new JMenu("Empréstimos");
-        loansMenu.add(unavailableItem("Cadastrar empréstimo"));
-        loansMenu.add(unavailableItem("Consultar e alterar empréstimos"));
+        createLoanItem.setEnabled(false);
+        createLoanItem.addActionListener(event -> openCreateLoan());
+        manageLoansItem.setEnabled(false);
+        manageLoansItem.addActionListener(event -> openManageLoans());
+        loansMenu.add(createLoanItem);
+        loansMenu.add(manageLoansItem);
 
         JMenu reportsMenu = new JMenu("Relatórios");
-        reportsMenu.add(unavailableItem("Estatísticas por aparelho"));
+        statisticsItem.setEnabled(false);
+        statisticsItem.addActionListener(event -> openStatistics());
+        reportsMenu.add(statisticsItem);
         prepareReportItem.setEnabled(false);
         prepareReportItem.addActionListener(event -> openReportSelection());
         reportsMenu.add(prepareReportItem);
@@ -95,10 +105,22 @@ public final class MainWindow extends JFrame {
         return menuBar;
     }
 
-    private static JMenuItem unavailableItem(String title) {
-        JMenuItem item = new JMenuItem(title);
-        item.setEnabled(false);
-        return item;
+    private void openCreateLoan() {
+        if (databasePath != null) {
+            new LoanCreateDialog(this, new LoanRepository(databasePath)).setVisible(true);
+        }
+    }
+
+    private void openManageLoans() {
+        if (databasePath != null) {
+            new LoanManageDialog(this, new LoanRepository(databasePath)).setVisible(true);
+        }
+    }
+
+    private void openStatistics() {
+        if (databasePath != null) {
+            new LoanStatisticsDialog(this, new LoanRepository(databasePath)).setVisible(true);
+        }
     }
 
     private void loadSavedDatabase() {
@@ -138,6 +160,8 @@ public final class MainWindow extends JFrame {
 
     private void validateDatabase(Path candidate) {
         validationRunning = true;
+        databasePath = null;
+        setLoanNavigationEnabled(false);
         selectDatabaseButton.setEnabled(false);
         databaseStatus.setText("Validando a estrutura do banco MDB…");
 
@@ -155,8 +179,8 @@ public final class MainWindow extends JFrame {
                 try {
                     get();
                     pathSettings.save(candidate);
-                    validatedDatabase = candidate.toAbsolutePath().normalize();
-                    prepareReportItem.setEnabled(true);
+                    databasePath = candidate.toAbsolutePath().normalize();
+                    setLoanNavigationEnabled(true);
                     databaseStatus.setText("MDB validado: " + candidate.getFileName());
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -179,12 +203,19 @@ public final class MainWindow extends JFrame {
     }
 
     private void openReportSelection() {
-        if (validatedDatabase == null) {
+        if (databasePath == null) {
             return;
         }
-        Path database = validatedDatabase;
+        Path database = databasePath;
         JdbcLoanReportRepository repository = new JdbcLoanReportRepository(
                 () -> DriverManager.getConnection("jdbc:ucanaccess://" + database));
         new ReportSelectionDialog(this, repository).setVisible(true);
+    }
+
+    private void setLoanNavigationEnabled(boolean enabled) {
+        createLoanItem.setEnabled(enabled);
+        manageLoansItem.setEnabled(enabled);
+        statisticsItem.setEnabled(enabled);
+        prepareReportItem.setEnabled(enabled);
     }
 }
