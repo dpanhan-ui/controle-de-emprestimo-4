@@ -1,6 +1,7 @@
 package dpanhan.desktop.ui;
 
 import dpanhan.desktop.config.MdbPathSettings;
+import dpanhan.desktop.loan.LoanRepository;
 import dpanhan.desktop.persistence.DatabaseValidationException;
 import dpanhan.desktop.persistence.MdbDatabaseValidator;
 import java.awt.BorderLayout;
@@ -32,6 +33,10 @@ public final class MainWindow extends JFrame {
     private final MdbDatabaseValidator databaseValidator;
     private final JLabel databaseStatus = new JLabel("Nenhum banco MDB configurado.", SwingConstants.CENTER);
     private final JButton selectDatabaseButton = new JButton("Selecionar banco MDB…");
+    private final JMenuItem createLoanItem = new JMenuItem("Cadastrar empréstimo");
+    private final JMenuItem manageLoansItem = new JMenuItem("Consultar e alterar empréstimos");
+    private final JMenuItem statisticsItem = new JMenuItem("Estatísticas por aparelho");
+    private Path databasePath;
     private boolean validationRunning;
 
     public MainWindow(MdbPathSettings pathSettings, MdbDatabaseValidator databaseValidator) {
@@ -71,11 +76,17 @@ public final class MainWindow extends JFrame {
         JMenuBar menuBar = new JMenuBar();
 
         JMenu loansMenu = new JMenu("Empréstimos");
-        loansMenu.add(unavailableItem("Cadastrar empréstimo"));
-        loansMenu.add(unavailableItem("Consultar e alterar empréstimos"));
+        createLoanItem.setEnabled(false);
+        createLoanItem.addActionListener(event -> openCreateLoan());
+        manageLoansItem.setEnabled(false);
+        manageLoansItem.addActionListener(event -> openManageLoans());
+        loansMenu.add(createLoanItem);
+        loansMenu.add(manageLoansItem);
 
         JMenu reportsMenu = new JMenu("Relatórios");
-        reportsMenu.add(unavailableItem("Estatísticas por aparelho"));
+        statisticsItem.setEnabled(false);
+        statisticsItem.addActionListener(event -> openStatistics());
+        reportsMenu.add(statisticsItem);
         reportsMenu.add(unavailableItem("Preparar relatório"));
 
         JMenu databaseMenu = new JMenu("Banco de dados");
@@ -93,6 +104,24 @@ public final class MainWindow extends JFrame {
         JMenuItem item = new JMenuItem(title);
         item.setEnabled(false);
         return item;
+    }
+
+    private void openCreateLoan() {
+        if (databasePath != null) {
+            new LoanCreateDialog(this, new LoanRepository(databasePath)).setVisible(true);
+        }
+    }
+
+    private void openManageLoans() {
+        if (databasePath != null) {
+            new LoanManageDialog(this, new LoanRepository(databasePath)).setVisible(true);
+        }
+    }
+
+    private void openStatistics() {
+        if (databasePath != null) {
+            new LoanStatisticsDialog(this, new LoanRepository(databasePath)).setVisible(true);
+        }
     }
 
     private void loadSavedDatabase() {
@@ -132,6 +161,8 @@ public final class MainWindow extends JFrame {
 
     private void validateDatabase(Path candidate) {
         validationRunning = true;
+        databasePath = null;
+        setLoanNavigationEnabled(false);
         selectDatabaseButton.setEnabled(false);
         databaseStatus.setText("Validando a estrutura do banco MDB…");
 
@@ -149,6 +180,8 @@ public final class MainWindow extends JFrame {
                 try {
                     get();
                     pathSettings.save(candidate);
+                    databasePath = candidate.toAbsolutePath().normalize();
+                    setLoanNavigationEnabled(true);
                     databaseStatus.setText("MDB validado: " + candidate.getFileName());
                 } catch (InterruptedException exception) {
                     Thread.currentThread().interrupt();
@@ -168,5 +201,11 @@ public final class MainWindow extends JFrame {
     private void showDatabaseError(String message) {
         databaseStatus.setText("O banco MDB precisa ser selecionado e validado.");
         JOptionPane.showMessageDialog(this, message, "Banco MDB inválido", JOptionPane.ERROR_MESSAGE);
+    }
+
+    private void setLoanNavigationEnabled(boolean enabled) {
+        createLoanItem.setEnabled(enabled);
+        manageLoansItem.setEnabled(enabled);
+        statisticsItem.setEnabled(enabled);
     }
 }

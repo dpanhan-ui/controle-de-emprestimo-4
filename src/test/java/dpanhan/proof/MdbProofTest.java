@@ -5,9 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 class MdbProofTest {
     @Test
+    @EnabledIfSystemProperty(named = "mdb.copy", matches = ".+")
     void ucanaccessReadsWritesReopensAndPreservesTheDisposableMdb() throws Exception {
         Path copy = Path.of(System.getProperty("mdb.copy"));
 
