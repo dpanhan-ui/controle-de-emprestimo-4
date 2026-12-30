@@ -23,7 +23,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'dpanhan.proof.MdbProof'
+    mainClass = 'dpanhan.desktop.DesktopApplication'
 }
 
 def originalMdb = layout.projectDirectory.file('Empr.mdb')
@@ -59,6 +59,6 @@ tasks.register('proveMdb', JavaExec) {
     description = 'Proves UCanAccess read/write/integrity on a disposable MDB copy.'
     dependsOn tasks.named('prepareMdbCopy')
     classpath = sourceSets.main.runtimeClasspath
-    mainClass = application.mainClass
+    mainClass = 'dpanhan.proof.MdbProof'
     args proofCopy.get().asFile.absolutePath
 }

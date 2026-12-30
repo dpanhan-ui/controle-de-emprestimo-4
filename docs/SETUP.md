@@ -1,5 +1,25 @@
 # Configuração e execução
 
+## Aplicação Java desktop
+
+A fundação Java usa Java 25 e o Gradle Wrapper incluído. Em um ambiente com JDK 25:
+
+```sh
+./gradlew run
+```
+
+Na primeira execução, selecione um arquivo `.mdb` existente. O caminho validado é salvo nas preferências do usuário do sistema operacional. A aplicação confirma que o arquivo pode ser aberto e contém `Empresta` e os campos observados em [DATA.md](DATA.md); arquivos ausentes, ilegíveis ou incompatíveis geram uma mensagem explícita. Nenhum banco vazio é criado como alternativa. A validação é executada fora da thread de eventos Swing.
+
+Os testes da aplicação podem ser executados sem acessar o MDB local:
+
+```sh
+./gradlew test -x prepareMdbCopy --tests 'dpanhan.desktop.**'
+```
+
+`./gradlew test` inclui também a prova UCanAccess da issue #3, que prepara uma cópia descartável do MDB local. Execute essa prova somente quando isso for apropriado para seu ambiente e usando o fluxo documentado em [UCANACCESS-PROOF.md](UCANACCESS-PROOF.md).
+
+## Aplicação Delphi legada
+
 ## Ambiente suportado
 
 O projeto foi produzido para Delphi 7 em Windows. Os sinais registrados são:

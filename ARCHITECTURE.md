@@ -1,5 +1,20 @@
 # Arquitetura
 
+## Fundação Java desktop
+
+A aplicação Java 25 inicia `dpanhan.desktop.DesktopApplication`, configura o look-and-feel do sistema e cria a janela Swing na Event Dispatch Thread. A configuração do caminho do MDB é por usuário; a validação JDBC roda em `SwingWorker`, abre e fecha o arquivo selecionado e exige a tabela `Empresta` com os campos observados. O caminho só é salvo após validação bem-sucedida.
+
+```mermaid
+flowchart TD
+    U[Usuário] --> W[Janela Swing]
+    W --> P[Preferências por usuário]
+    W --> V[Validador MDB em segundo plano]
+    V --> D[UCanAccess JDBC]
+    D --> M[(MDB existente selecionado)]
+```
+
+Os itens de navegação de empréstimos e relatórios permanecem desabilitados até que seus fluxos sejam implementados. A validação não cria, copia, move ou migra o banco.
+
 ## Estilo
 
 Sistema desktop monolítico em três responsabilidades práticas:
