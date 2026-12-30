@@ -32,7 +32,7 @@ flowchart LR
     P --> E[Salvar como PDF]
 ```
 
-O relatório mantém a tabela e os campos observados no código Delphi, usa cabeçalho institucional repetido por página e mantém endereço/cidade, telefones, RG do Responsável e local/data.
+O relatório mantém a tabela e os campos observados no código Delphi, repete por página o cabeçalho institucional com a imagem estática extraída de `QRImage1.Picture.Data` e mantém endereço/cidade, telefones, RG do Responsável e local/data.
 
 ## Estilo
 

@@ -61,7 +61,7 @@ A visualização usa QuickReport em modo maximizado e ajuste para largura da pá
 
 O fluxo migrado para Swing usa os registros do MDB validado e oferece seleção individual, quatro ordenações (nome, aparelho, data mais antiga e mais recente), pré-visualização paginada, impressão e exportação explícita por **Salvar PDF como…**. Sem registros marcados, o relatório inclui todos os empréstimos.
 
-O modelo JasperReports em `src/main/resources/reports/loan-report.jrxml` repete o cabeçalho institucional e as colunas em cada página, inclui endereço/cidade, os telefones, RG do Responsável e o texto de local/data. A seleção só lê o MDB; criar ou compartilhar um PDF exige escolher o destino no diálogo.
+O modelo JasperReports em `src/main/resources/reports/loan-report.jrxml` repete o logo institucional extraído do `QRImage1` Delphi e as colunas em cada página, inclui endereço/cidade, os telefones, RG do Responsável e o texto de local/data. A seleção só lê o MDB; criar ou compartilhar um PDF exige escolher o destino no diálogo.
 
 Detalhes de versões/licenças e edição do modelo estão em [docs/REPORTING.md](REPORTING.md).
 

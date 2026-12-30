@@ -1,5 +1,6 @@
 package dpanhan.desktop.report;
 
+import java.awt.Image;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -9,6 +10,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.imageio.ImageIO;
 import net.sf.jasperreports.engine.JRException;
 import net.sf.jasperreports.engine.JasperCompileManager;
 import net.sf.jasperreports.engine.JasperExportManager;
@@ -25,6 +27,7 @@ public final class JasperLoanReport {
         JasperReport template = compileTemplate();
         Map<String, Object> parameters = new HashMap<>();
         parameters.put("LOCATION_DATE", locationDate == null ? "" : locationDate);
+        parameters.put("INSTITUTIONAL_LOGO", loadInstitutionalLogo());
         return JasperFillManager.fillReport(
                 template, parameters, new JRMapCollectionDataSource(toReportRows(loans)));
     }
@@ -43,6 +46,19 @@ public final class JasperLoanReport {
                 throw new IOException("O modelo JasperReports do relatório não está disponível.");
             }
             return JasperCompileManager.compileReport(template);
+        }
+    }
+
+    private static Image loadInstitutionalLogo() throws IOException {
+        try (InputStream logo = JasperLoanReport.class.getResourceAsStream("/reports/lions-logo.png")) {
+            if (logo == null) {
+                throw new IOException("O logo institucional do relatório não está disponível.");
+            }
+            Image image = ImageIO.read(logo);
+            if (image == null) {
+                throw new IOException("O logo institucional do relatório não pôde ser lido.");
+            }
+            return image;
         }
     }
 

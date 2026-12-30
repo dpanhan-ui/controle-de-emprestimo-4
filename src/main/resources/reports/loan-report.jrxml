@@ -6,6 +6,7 @@
               columnWidth="802" leftMargin="20" rightMargin="20" topMargin="24" bottomMargin="24"
               whenNoDataType="AllSectionsNoDetail">
     <parameter name="LOCATION_DATE" class="java.lang.String"/>
+    <parameter name="INSTITUTIONAL_LOGO" class="java.awt.Image"/>
     <field name="device" class="java.lang.String"/>
     <field name="beneficiaryName" class="java.lang.String"/>
     <field name="address" class="java.lang.String"/>
@@ -17,19 +18,10 @@
     <field name="loanDate" class="java.lang.String"/>
     <pageHeader>
         <band height="64">
-            <rectangle>
-                <reportElement x="0" y="0" width="72" height="48" mode="Opaque" backcolor="#FFF4D6"/>
-                <graphicElement>
-                    <pen lineColor="#D0A447" lineWidth="1.5"/>
-                </graphicElement>
-            </rectangle>
-            <staticText>
-                <reportElement x="6" y="5" width="60" height="34" forecolor="#213B57"/>
-                <textElement textAlignment="Center" verticalAlignment="Middle">
-                    <font fontName="SansSerif" size="18" isBold="true"/>
-                </textElement>
-                <text><![CDATA[LIONS]]></text>
-            </staticText>
+            <image scaleImage="RetainShape" hAlign="Center" vAlign="Middle">
+                <reportElement x="0" y="0" width="72" height="48"/>
+                <imageExpression><![CDATA[$P{INSTITUTIONAL_LOGO}]]></imageExpression>
+            </image>
             <staticText>
                 <reportElement x="88" y="1" width="640" height="22" forecolor="#213B57"/>
                 <textElement verticalAlignment="Middle">

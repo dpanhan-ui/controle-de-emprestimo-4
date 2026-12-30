@@ -6,7 +6,7 @@ O relatório é gerado a partir da tabela existente `Empresta`; não altera o es
 
 `src/main/resources/reports/loan-report.jrxml` é o modelo editável em Jaspersoft Studio Community. O cabeçalho, os títulos de coluna e os dados repetem-se nas páginas. `ReportPreviewDialog` oferece pré-visualização, impressão e um diálogo **Salvar PDF como…**; o aplicativo não cria nem compartilha PDFs automaticamente.
 
-O cabeçalho usa um wordmark tipográfico editável. Não há um arquivo de logo isolado e sanitizado nos recursos Java; se a arte oficial exata for necessária, adicionar um asset aprovado antes da distribuição, sem reutilizar capturas que possam conter dados pessoais.
+O logo estático da imagem de relatório `QRImage1` foi extraído de `VisRelatorio.dfm` para `src/main/resources/reports/lions-logo.png`. O componente Delphi é uma `TQRImage` fixa, sem vínculo com campo do MDB; o único payload gráfico encontrado era um bitmap de 272 × 240, sem metadados textuais. A imagem é passada ao JasperReports como recurso de classe, e os testes sintéticos confirmam sua presença em todas as páginas do PDF.
 
 Os testes de relatório usam somente linhas sintéticas. Para validar impressão e o fluxo completo de uma instalação, use uma cópia controlada do MDB em Windows; não use dados reais em fixtures, logs ou documentação.
 

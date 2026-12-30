@@ -10,6 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Pattern;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.pdmodel.graphics.image.PDImageXObject;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 
@@ -65,6 +67,18 @@ class JasperLoanReportTest {
             assertTrue(text.contains("CONTROLE DE EMPRÉSTIMOS"));
             long repeatedHeaders = Pattern.compile("CONTROLE DE EMPRÉSTIMOS").matcher(text).results().count();
             assertTrue(repeatedHeaders >= pdf.getNumberOfPages());
+            boolean containsInstitutionalImage = false;
+            for (var page : pdf.getPages()) {
+                boolean pageHasInstitutionalImage = false;
+                for (COSName name : page.getResources().getXObjectNames()) {
+                    if (page.getResources().getXObject(name) instanceof PDImageXObject) {
+                        containsInstitutionalImage = true;
+                        pageHasInstitutionalImage = true;
+                    }
+                }
+                assertTrue(pageHasInstitutionalImage, "the logo should repeat on every report page");
+            }
+            assertTrue(containsInstitutionalImage, "the exported report should include the embedded logo asset");
         }
     }
 }
