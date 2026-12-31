@@ -38,7 +38,7 @@ if ([System.IO.File]::ReadAllText($databasePath) -ne $changedContent) {
 }
 
 $restoreResult = & $safetyScript -Action Restore -DatabasePath $databasePath `
-    -BackupPath $backupResult.BackupPath -BackupDirectory $backupDirectory -ConfirmRestore
+    -BackupPath $backupResult.BackupPath -BackupDirectory $backupDirectory -ConfirmRestore -Confirm:$false
 if ([System.IO.File]::ReadAllText($databasePath) -ne $originalContent) {
     throw 'Restore did not reinstate the selected backup.'
 }
