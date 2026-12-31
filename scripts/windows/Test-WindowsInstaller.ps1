@@ -55,6 +55,23 @@ function Get-InstalledApplication {
         Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' } |
         Select-Object -First 1
     if (-not $entry) {
+        foreach ($registryPath in @(
+                'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+                'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+                'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
+            Get-ChildItem $registryPath -ErrorAction SilentlyContinue |
+                ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+                Where-Object { $_.DisplayName -like '*ControleDeEmprestimos*' } |
+                ForEach-Object {
+                    Write-Host "[DEBUG-MSI-REG] $registryPath DisplayName=$($_.DisplayName) InstallLocation=$($_.InstallLocation) DisplayIcon=$($_.DisplayIcon)"
+                }
+        }
+        foreach ($candidate in @(
+                (Join-Path $env:LOCALAPPDATA 'ControleDeEmprestimos'),
+                (Join-Path $env:LOCALAPPDATA 'Programs\ControleDeEmprestimos'),
+                (Join-Path $env:ProgramFiles 'ControleDeEmprestimos'))) {
+            Write-Host "[DEBUG-MSI-PATH] Exists=$(Test-Path -LiteralPath $candidate) Path=$candidate"
+        }
         throw 'The per-user application registration was not found.'
     }
 
