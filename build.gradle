@@ -80,7 +80,7 @@ tasks.register('packageWindows') {
         def jdkHome = packageJdk.get().metadata.installationPath.asFile
         def jpackage = new File(jdkHome, 'bin/jpackage.exe')
         def appLibDirectory = layout.buildDirectory.dir(
-                "install/${application.applicationName.get()}/lib").get().asFile
+                "install/${application.applicationName}/lib").get().asFile
         def mainJar = tasks.named('jar').get().archiveFile.get().asFile.name
         def destination = windowsInstallerDirectory.get().asFile
         delete(destination)
@@ -92,7 +92,7 @@ tasks.register('packageWindows') {
                     '--input', appLibDirectory.absolutePath,
                     '--main-jar', mainJar,
                     '--main-class', application.mainClass.get(),
-                    '--name', application.applicationName.get(),
+                    '--name', application.applicationName,
                     '--app-version', windowsAppVersion.get(),
                     '--vendor', 'dpanhan',
                     '--description', 'Controle de empréstimos de aparelhos',
