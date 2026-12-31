@@ -85,11 +85,13 @@ function Get-InstalledApplication {
     }
 
     $launcher = Join-Path $installLocation 'ControleDeEmprestimos.exe'
-    $runtimeJava = Join-Path $installLocation 'app\runtime\bin\java.exe'
+    $runtimeJava = Get-ChildItem -LiteralPath $installLocation -Filter 'java.exe' -File -Recurse `
+        -ErrorAction SilentlyContinue |
+        Select-Object -First 1 -ExpandProperty FullName
     if (-not (Test-Path -LiteralPath $launcher -PathType Leaf)) {
         throw 'The installed application launcher was not found.'
     }
-    if (-not (Test-Path -LiteralPath $runtimeJava -PathType Leaf)) {
+    if (-not $runtimeJava) {
         throw 'The installed application does not contain its bundled Java runtime.'
     }
     return [pscustomobject]@{
