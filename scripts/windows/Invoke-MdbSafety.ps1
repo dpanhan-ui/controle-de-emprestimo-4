@@ -90,19 +90,28 @@ if ($BackupPath -ieq $databasePath) {
 
 $preRestoreBackup = New-UniqueBackupPath -Directory $BackupDirectory -Prefix 'Empr-pre-restore'
 $replacement = Join-Path (Split-Path -Parent $databasePath) ('.mdb-restore-' + [guid]::NewGuid().ToString('N') + '.tmp')
+$replaceBackup = Join-Path (Split-Path -Parent $databasePath) ('.mdb-pre-restore-' + [guid]::NewGuid().ToString('N') + '.tmp')
 $destinationHash = (Get-FileHash -LiteralPath $BackupPath -Algorithm SHA256).Hash
+$currentDatabaseHash = (Get-FileHash -LiteralPath $databasePath -Algorithm SHA256).Hash
 
 if ($PSCmdlet.ShouldProcess(
         $databasePath,
         "Restore verified backup '$BackupPath'; preserve current database as '$preRestoreBackup'")) {
-    $null = Get-VerifiedCopy -Source $databasePath -Destination $preRestoreBackup
     try {
         $replacementHash = Get-VerifiedCopy -Source $BackupPath -Destination $replacement
-        [System.IO.File]::Replace($replacement, $databasePath, $null)
+        [System.IO.File]::Replace($replacement, $databasePath, $replaceBackup)
         $restoredHash = (Get-FileHash -LiteralPath $databasePath -Algorithm SHA256).Hash
-        if ($restoredHash -ne $destinationHash -or $restoredHash -ne $replacementHash) {
+        $preRestoreHash = (Get-FileHash -LiteralPath $replaceBackup -Algorithm SHA256).Hash
+        if ($restoredHash -ne $destinationHash -or
+                $restoredHash -ne $replacementHash -or
+                $preRestoreHash -ne $currentDatabaseHash) {
             throw 'Restored database failed SHA-256 verification.'
         }
+        $copiedPreRestoreHash = Get-VerifiedCopy -Source $replaceBackup -Destination $preRestoreBackup
+        if ($copiedPreRestoreHash -ne $currentDatabaseHash) {
+            throw 'Pre-restore backup failed SHA-256 verification.'
+        }
+        Remove-Item -LiteralPath $replaceBackup -Force
     } finally {
         if (Test-Path -LiteralPath $replacement) {
             Remove-Item -LiteralPath $replacement -Force
