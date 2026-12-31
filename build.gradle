@@ -51,7 +51,7 @@ tasks.register('buildWindowsRuntime') {
         delete(runtime)
         runtime.parentFile.mkdirs()
 
-        exec {
+        project.providers.exec {
             commandLine jlink.absolutePath,
                     '--add-modules', 'java.se,jdk.unsupported,jdk.crypto.ec',
                     '--strip-debug',
@@ -59,7 +59,7 @@ tasks.register('buildWindowsRuntime') {
                     '--no-man-pages',
                     '--compress=2',
                     '--output', runtime.absolutePath
-        }
+        }.result.get().assertNormalExitValue()
         if (!new File(runtime, 'bin/java.exe').isFile()) {
             throw new GradleException('jlink did not produce the bundled Windows Java runtime.')
         }
@@ -86,7 +86,7 @@ tasks.register('packageWindows') {
         delete(destination)
         destination.mkdirs()
 
-        exec {
+        project.providers.exec {
             commandLine jpackage.absolutePath,
                     '--type', 'msi',
                     '--input', appLibDirectory.absolutePath,
@@ -103,7 +103,7 @@ tasks.register('packageWindows') {
                     '--win-menu-group', 'Controle de Empréstimos',
                     '--win-shortcut',
                     '--win-upgrade-uuid', '2f45cba1-4f4e-4d3e-979d-cf8af52d2514'
-        }
+        }.result.get().assertNormalExitValue()
 
         def installers = fileTree(destination).matching { include '*.msi' }.files
         if (installers.size() != 1 || installers.first().length() == 0) {
