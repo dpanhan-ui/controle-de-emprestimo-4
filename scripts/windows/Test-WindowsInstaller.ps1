@@ -11,6 +11,11 @@ $repositoryRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $testRoot = Join-Path $repositoryRoot 'build/windows-installer-test'
 $probeDirectory = Join-Path $testRoot 'probe'
 $fixturePath = Join-Path $testRoot 'Synthetic-Empr.mdb'
+$uninstallRegistryPaths = @(
+    'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+    'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
+    'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'
+)
 $probeSource = Join-Path $PSScriptRoot 'PreferenceProbe.java'
 $msiPath = (Resolve-Path -LiteralPath $MsiPath).Path
 $probeJava = Join-Path $env:JAVA_HOME 'bin/javac.exe'
@@ -49,39 +54,34 @@ function Invoke-Msi {
 }
 
 function Get-InstalledApplication {
-    $entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' `
-        -ErrorAction SilentlyContinue |
-        ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
-        Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' } |
-        Select-Object -First 1
-    if (-not $entry) {
-        foreach ($registryPath in @(
-                'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
-                'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall',
-                'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall')) {
-            Get-ChildItem $registryPath -ErrorAction SilentlyContinue |
-                ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
-                Where-Object { $_.DisplayName -like '*ControleDeEmprestimos*' } |
-                ForEach-Object {
-                    Write-Host "[DEBUG-MSI-REG] $registryPath DisplayName=$($_.DisplayName) InstallLocation=$($_.InstallLocation) DisplayIcon=$($_.DisplayIcon)"
-                }
-        }
-        foreach ($candidate in @(
-                (Join-Path $env:LOCALAPPDATA 'ControleDeEmprestimos'),
-                (Join-Path $env:LOCALAPPDATA 'Programs\ControleDeEmprestimos'),
-                (Join-Path $env:ProgramFiles 'ControleDeEmprestimos'))) {
-            Write-Host "[DEBUG-MSI-PATH] Exists=$(Test-Path -LiteralPath $candidate) Path=$candidate"
-        }
-        throw 'The per-user application registration was not found.'
+    $entries = foreach ($registryPath in $uninstallRegistryPaths) {
+        Get-ChildItem $registryPath -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+            Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' }
     }
 
-    $installLocation = $entry.InstallLocation
-    if ([string]::IsNullOrWhiteSpace($installLocation) -and $entry.DisplayIcon) {
-        $iconPath = $entry.DisplayIcon.Trim('"') -replace ',\d+$', ''
-        $installLocation = Split-Path -Parent $iconPath
+    $localAppDataRoot = [System.IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\') + '\'
+    $entry = $null
+    $installLocation = $null
+    foreach ($candidateEntry in $entries) {
+        $candidateLocation = $candidateEntry.InstallLocation
+        if ([string]::IsNullOrWhiteSpace($candidateLocation) -and $candidateEntry.DisplayIcon) {
+            $iconPath = $candidateEntry.DisplayIcon.Trim('"') -replace ',\d+$', ''
+            $candidateLocation = Split-Path -Parent $iconPath
+        }
+        if ([string]::IsNullOrWhiteSpace($candidateLocation)) {
+            continue
+        }
+
+        $candidateLocation = [System.IO.Path]::GetFullPath($candidateLocation)
+        if ($candidateLocation.StartsWith($localAppDataRoot, [System.StringComparison]::OrdinalIgnoreCase)) {
+            $entry = $candidateEntry
+            $installLocation = $candidateLocation
+            break
+        }
     }
-    if ([string]::IsNullOrWhiteSpace($installLocation)) {
-        throw 'The installer did not register its application location.'
+    if (-not $entry) {
+        throw 'The per-user application registration under Local AppData was not found.'
     }
 
     $launcher = Join-Path $installLocation 'ControleDeEmprestimos.exe'
@@ -156,10 +156,11 @@ try {
 
     Uninstall-InstalledApplication
     $installed = $false
-    $remaining = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' `
-        -ErrorAction SilentlyContinue |
-        ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
-        Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' }
+    $remaining = foreach ($registryPath in $uninstallRegistryPaths) {
+        Get-ChildItem $registryPath -ErrorAction SilentlyContinue |
+            ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+            Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' }
+    }
     if ($remaining) {
         throw 'The application remained registered after uninstall.'
     }
@@ -170,11 +171,12 @@ try {
     Assert-DatabaseUnchanged
 } finally {
     if ($installed) {
-        $current = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall' `
-            -ErrorAction SilentlyContinue |
-            ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
-            Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' } |
-            Select-Object -First 1
+        $current = foreach ($registryPath in $uninstallRegistryPaths) {
+            Get-ChildItem $registryPath -ErrorAction SilentlyContinue |
+                ForEach-Object { Get-ItemProperty -LiteralPath $_.PSPath } |
+                Where-Object { $_.DisplayName -eq 'ControleDeEmprestimos' }
+        }
+        $current = $current | Select-Object -First 1
         if ($current) {
             Invoke-Msi -Arguments @('/x', "`"$($current.PSChildName)`"", '/qn', '/norestart')
         }
