@@ -79,6 +79,7 @@ final class LoanEditorPanel extends JPanel {
 
         add(fields, BorderLayout.CENTER);
         installChangeTracking();
+        LegacySwingStyle.applyTo(this);
         reset();
     }
 

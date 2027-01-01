@@ -17,6 +17,108 @@ import org.junit.jupiter.api.Test;
 
 class JasperLoanReportTest {
     @Test
+    void longLoanDetailsExpandTheirBlockWithoutHidingTheNextLoan() throws Exception {
+        String longAddress = "Rua sintética ".repeat(60) + "FINAL-DO-ENDERECO";
+        JasperLoanReport report = new JasperLoanReport();
+        var print = report.createPrint(
+                List.of(
+                        new LoanReportRow(
+                                1,
+                                "Aparelho sintético",
+                                "BENEFICIARIO-LONGO",
+                                longAddress,
+                                "Cidade de teste",
+                                "RG de teste",
+                                "Telefone de teste",
+                                "Responsável de teste",
+                                "Telefone responsável",
+                                LocalDate.of(2026, 1, 1)),
+                        new LoanReportRow(
+                                2,
+                                "Aparelho sintético",
+                                "BENEFICIARIO-DEPOIS",
+                                "Endereço de teste",
+                                "Cidade de teste",
+                                "RG de teste",
+                                "Telefone de teste",
+                                "Responsável de teste",
+                                "Telefone responsável",
+                                LocalDate.of(2026, 1, 2))),
+                "");
+        Path destination = Path.of("build", "reports", "synthetic-long-loan-report.pdf");
+        Files.deleteIfExists(destination);
+        report.saveAsPdf(print, destination);
+
+        try (var pdf = Loader.loadPDF(Files.readAllBytes(destination))) {
+            String text = new PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("FINAL-DO-ENDERECO"));
+            assertTrue(text.contains("BENEFICIARIO-DEPOIS"));
+        }
+    }
+
+    @Test
+    void portraitReportPaginatesDenseLoanBlocksWithoutDroppingContent() throws Exception {
+        List<LoanReportRow> loans = new ArrayList<>();
+        for (int index = 1; index <= 60; index++) {
+            String suffix = "%02d".formatted(index);
+            loans.add(new LoanReportRow(
+                    index,
+                    "Cadeira de rodas",
+                    "BENEFICIARIO-" + suffix,
+                    "Rua de teste, " + index,
+                    "Amparo-SP",
+                    "RG-TESTE-" + suffix,
+                    "Telefone beneficiário",
+                    "Responsável sintético",
+                    "Telefone responsável",
+                    LocalDate.of(2026, 1, 1).plusDays(index)));
+        }
+
+        JasperLoanReport report = new JasperLoanReport();
+        var print = report.createPrint(loans, "Amparo-SP, 30 de dezembro de 2026");
+        Path destination = Path.of("build", "reports", "synthetic-portrait-report.pdf");
+        Files.deleteIfExists(destination);
+
+        assertTrue(print.getPageHeight() > print.getPageWidth(), "the preview should use portrait pages");
+        report.saveAsPdf(print, destination);
+
+        try (var pdf = Loader.loadPDF(Files.readAllBytes(destination))) {
+            assertTrue(pdf.getNumberOfPages() >= 5 && pdf.getNumberOfPages() <= 6,
+                    "sixty typical loans should fit about 10–14 blocks per A4 page");
+            for (var page : pdf.getPages()) {
+                var mediaBox = page.getMediaBox();
+                assertTrue(mediaBox.getHeight() > mediaBox.getWidth(), "exported pages should be portrait");
+                assertTrue(Math.abs(mediaBox.getWidth() - 595) < 2, "exported pages should use A4 width");
+            }
+
+            String text = new PDFTextStripper().getText(pdf);
+            assertTrue(text.contains("CONTROLE DE EMPRÉSTIMOS"));
+            assertTrue(text.contains("Amparo-SP, 30 de dezembro de 2026"));
+            assertTrue(text.contains("Cadeira de rodas"));
+            assertTrue(text.contains("RG-TESTE-01"));
+            assertTrue(text.contains("Telefone responsável"));
+            for (int index = 1; index <= 60; index++) {
+                assertTrue(text.contains("BENEFICIARIO-%02d".formatted(index)),
+                        "every selected loan should appear in the report");
+            }
+            for (int pageNumber = 1; pageNumber <= pdf.getNumberOfPages(); pageNumber++) {
+                PDFTextStripper pageStripper = new PDFTextStripper();
+                pageStripper.setStartPage(pageNumber);
+                pageStripper.setEndPage(pageNumber);
+                String pageText = pageStripper.getText(pdf);
+                long loanBlocks = Pattern.compile("Beneficiário: BENEFICIARIO-")
+                        .matcher(pageText)
+                        .results()
+                        .count();
+                assertTrue(loanBlocks <= 14, "a page should not exceed the target block density");
+                if (pageNumber < pdf.getNumberOfPages()) {
+                    assertTrue(loanBlocks >= 10, "full pages should contain about 10–14 typical loans");
+                }
+            }
+        }
+    }
+
+    @Test
     void explicitPdfExportKeepsLongReportsPagedAndLegible() throws Exception {
         List<LoanReportRow> loans = new ArrayList<>();
         for (int index = 1; index <= 45; index++) {

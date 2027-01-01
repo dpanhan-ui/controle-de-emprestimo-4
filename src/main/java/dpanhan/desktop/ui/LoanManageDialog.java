@@ -39,9 +39,6 @@ final class LoanManageDialog extends JDialog {
         super(owner, "Consulta, alteração e remoção de empréstimos", true);
         this.repository = repository;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new Dimension(760, 780));
-        setSize(900, 850);
-        setLocationRelativeTo(owner);
         setLayout(new BorderLayout(8, 8));
 
         loanList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -57,6 +54,8 @@ final class LoanManageDialog extends JDialog {
         actions.add(deleteButton);
         actions.add(closeButton);
         add(actions, BorderLayout.SOUTH);
+        LegacySwingStyle.packAndCenter(
+                this, owner, new Dimension(664, 738), new Dimension(600, 620));
 
         loanList.addListSelectionListener(event -> {
             if (!event.getValueIsAdjusting() && !loadingList) {

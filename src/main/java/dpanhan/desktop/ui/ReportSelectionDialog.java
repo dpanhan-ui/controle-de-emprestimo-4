@@ -43,10 +43,9 @@ public final class ReportSelectionDialog extends JDialog {
         this.repository = repository;
         this.preparationService = new ReportPreparationService(repository, new JasperLoanReport());
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(760, 500));
-        setSize(900, 600);
-        setLocationRelativeTo(owner);
         setContentPane(createContent());
+        LegacySwingStyle.packAndCenter(
+                this, owner, new Dimension(727, 695), new Dimension(600, 500));
         addWindowListener(new java.awt.event.WindowAdapter() {
             @Override
             public void windowOpened(java.awt.event.WindowEvent event) {
@@ -66,6 +65,7 @@ public final class ReportSelectionDialog extends JDialog {
         JTable loansTable = new JTable(tableModel);
         loansTable.setFillsViewportHeight(true);
         loansTable.setAutoCreateRowSorter(true);
+        loansTable.setPreferredScrollableViewportSize(new Dimension(680, 380));
         content.add(new JScrollPane(loansTable), BorderLayout.CENTER);
 
         JPanel options = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 2));

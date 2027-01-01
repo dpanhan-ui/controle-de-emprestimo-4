@@ -27,9 +27,6 @@ final class LoanCreateDialog extends JDialog {
         super(owner, "Cadastro de Empréstimo", true);
         this.repository = repository;
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new java.awt.Dimension(560, 690));
-        setSize(650, 760);
-        setLocationRelativeTo(owner);
         setLayout(new BorderLayout());
         add(editor, BorderLayout.CENTER);
 
@@ -38,6 +35,8 @@ final class LoanCreateDialog extends JDialog {
         actions.add(clearButton);
         actions.add(closeButton);
         add(actions, BorderLayout.SOUTH);
+        LegacySwingStyle.packAndCenter(
+                this, owner, new java.awt.Dimension(631, 575), new java.awt.Dimension(560, 480));
 
         saveButton.addActionListener(event -> save(false));
         clearButton.addActionListener(event -> editor.reset());

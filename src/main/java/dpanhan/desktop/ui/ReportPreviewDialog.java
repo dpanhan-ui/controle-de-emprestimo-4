@@ -25,8 +25,6 @@ final class ReportPreviewDialog extends JDialog {
         super(owner, "Visualização do relatório", ModalityType.MODELESS);
         this.print = print;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setSize(1000, 760);
-        setLocationRelativeTo(owner);
 
         JPanel content = new JPanel(new BorderLayout(8, 8));
         content.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -44,6 +42,8 @@ final class ReportPreviewDialog extends JDialog {
         actions.add(closeButton);
         content.add(actions, BorderLayout.SOUTH);
         setContentPane(content);
+        LegacySwingStyle.packAndCenter(
+                this, owner, new java.awt.Dimension(900, 680), new java.awt.Dimension(680, 500));
     }
 
     private void printReport() {

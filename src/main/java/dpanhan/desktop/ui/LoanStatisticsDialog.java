@@ -26,13 +26,12 @@ final class LoanStatisticsDialog extends JDialog {
         super(owner, "Estatísticas por aparelho", true);
         this.repository = repository;
         setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        setMinimumSize(new Dimension(480, 360));
-        setSize(600, 440);
-        setLocationRelativeTo(owner);
         setLayout(new BorderLayout(8, 8));
 
         statistics.setEditable(false);
         statistics.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 13));
+        statistics.setRows(9);
+        statistics.setColumns(44);
         add(new JScrollPane(statistics), BorderLayout.CENTER);
         JPanel footer = new JPanel(new BorderLayout());
         footer.add(total, BorderLayout.CENTER);
@@ -42,6 +41,8 @@ final class LoanStatisticsDialog extends JDialog {
         close.addActionListener(event -> dispose());
         footer.add(actions, BorderLayout.EAST);
         add(footer, BorderLayout.SOUTH);
+        LegacySwingStyle.packAndCenter(
+                this, owner, new Dimension(727, 695), new Dimension(560, 440));
         loadStatistics();
     }
 

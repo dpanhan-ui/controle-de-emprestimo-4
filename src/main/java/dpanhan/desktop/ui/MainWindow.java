@@ -48,9 +48,6 @@ public final class MainWindow extends JFrame {
         this.databaseValidator = databaseValidator;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(560, 280));
-        setSize(640, 340);
-        setLocationRelativeTo(null);
         setJMenuBar(createNavigation());
 
         JPanel content = new JPanel(new BorderLayout(12, 12));
@@ -61,6 +58,7 @@ public final class MainWindow extends JFrame {
         actions.add(selectDatabaseButton);
         content.add(actions, BorderLayout.SOUTH);
         setContentPane(content);
+        LegacySwingStyle.packAndCenter(this, null, new Dimension(640, 340), new Dimension(560, 280));
 
         selectDatabaseButton.addActionListener(event -> chooseDatabase());
         addWindowListener(new WindowAdapter() {

@@ -10,11 +10,29 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 import javax.swing.JComboBox;
 import javax.swing.JButton;
+import javax.swing.JLabel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 
 class LoanEditorPanelTest {
+    @Test
+    void editorUsesLegacySizedFontsAndComfortableControlHeights() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            LoanEditorPanel editor = new LoanEditorPanel();
+            JTextField date = (JTextField) find(editor, "loanDate");
+            JLabel equipmentLabel = findLabel(editor, "Aparelho:");
+            JButton copyButton = findButton(editor, "Copiar dados do Beneficiário");
+
+            assertEquals(16, date.getFont().getSize());
+            assertEquals(16, equipmentLabel.getFont().getSize());
+            assertEquals(16, copyButton.getFont().getSize());
+            assertTrue(copyButton.getFont().isBold());
+            assertTrue(date.getPreferredSize().height >= 32);
+            assertTrue(copyButton.getPreferredSize().height >= 33);
+        });
+    }
+
     @Test
     void changingAnyEditableLoanFieldMarksTheEditorAsChanged() throws Exception {
         List<String> editableFields = List.of(
@@ -96,5 +114,21 @@ class LoanEditorPanelTest {
             }
         }
         throw new IllegalArgumentException("No Swing button with the expected label");
+    }
+
+    private static JLabel findLabel(Container parent, String text) {
+        for (Component child : parent.getComponents()) {
+            if (child instanceof JLabel label && text.equals(label.getText())) {
+                return label;
+            }
+            if (child instanceof Container container) {
+                try {
+                    return findLabel(container, text);
+                } catch (IllegalArgumentException ignored) {
+                    // Search the next branch of the Swing component tree.
+                }
+            }
+        }
+        throw new IllegalArgumentException("No Swing label with the expected text");
     }
 }

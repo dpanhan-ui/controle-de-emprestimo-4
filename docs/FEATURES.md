@@ -4,6 +4,8 @@
 
 A aplicação Java 25 abre uma janela Swing com o look-and-feel do sistema e navegação para empréstimos, estatísticas e relatórios. As operações só ficam disponíveis depois que o MDB escolhido é validado.
 
+As telas mantêm a escala de tipografia e botões dos formulários Delphi, centralizam a janela principal na tela e os diálogos em relação à janela que os abriu, e adaptam suas dimensões ao espaço disponível. Os layouts Swing continuam redimensionáveis e usam as métricas lógicas do sistema para acompanhar a escala de exibição.
+
 Na primeira execução, a pessoa operadora seleciona um MDB existente. A aplicação valida a abertura e a presença de `Empresta` e seus campos observados antes de salvar o caminho nas preferências do usuário. Uma configuração existente é revalidada na inicialização; problemas são exibidos claramente e não resultam na criação de um banco vazio.
 
 Após validar o MDB, **Preparar relatório** fica disponível no menu **Relatórios**.
@@ -61,7 +63,7 @@ A visualização usa QuickReport em modo maximizado e ajuste para largura da pá
 
 O fluxo migrado para Swing usa os registros do MDB validado e oferece seleção individual, quatro ordenações (nome, aparelho, data mais antiga e mais recente), pré-visualização paginada, impressão e exportação explícita por **Salvar PDF como…**. Sem registros marcados, o relatório inclui todos os empréstimos.
 
-O modelo JasperReports em `src/main/resources/reports/loan-report.jrxml` repete o logo institucional extraído do `QRImage1` Delphi e as colunas em cada página, inclui endereço/cidade, os telefones, RG do Responsável e o texto de local/data. A seleção só lê o MDB; criar ou compartilhar um PDF exige escolher o destino no diálogo.
+O modelo JasperReports em `src/main/resources/reports/loan-report.jrxml` usa páginas A4 em retrato e blocos compactos por empréstimo, próximos à organização do QuickReport legado. Cada bloco mantém aparelho, data, Beneficiário, endereço, cidade, RG, telefones e Responsável; o cabeçalho institucional, o logo extraído do `QRImage1` Delphi e o texto de local/data permanecem presentes nas páginas. O layout comporta cerca de 10 a 14 registros típicos por página, sem limitar textos maiores. A seleção só lê o MDB; criar ou compartilhar um PDF exige escolher o destino no diálogo.
 
 Detalhes de versões/licenças e edição do modelo estão em [docs/REPORTING.md](REPORTING.md).
 
