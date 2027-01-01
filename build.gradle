@@ -1,0 +1,152 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'dpanhan'
+version = '0.1.0'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation 'io.github.spannm:ucanaccess:5.1.3'
+    implementation 'net.sf.jasperreports:jasperreports:6.21.3'
+    implementation 'com.github.librepdf:openpdf:1.3.39'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.13.4'
+    testImplementation 'com.h2database:h2:2.3.232'
+    testImplementation 'org.apache.pdfbox:pdfbox:3.0.6'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+application {
+    mainClass = 'dpanhan.desktop.DesktopApplication'
+    applicationName = 'ControleDeEmprestimos'
+}
+
+def windowsRuntimeImage = layout.buildDirectory.dir('windows-runtime')
+def windowsInstallerDirectory = layout.buildDirectory.dir('windows-installer')
+def packageJdk = javaToolchains.launcherFor(java.toolchain)
+def windowsAppVersion = providers.gradleProperty('windowsAppVersion').orElse(project.version.toString())
+
+tasks.register('buildWindowsRuntime') {
+    group = 'distribution'
+    description = 'Builds the Java runtime bundled into the Windows per-user installer.'
+    outputs.dir(windowsRuntimeImage)
+    doLast {
+        if (!System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+            throw new GradleException('The Windows runtime image must be built on Windows.')
+        }
+
+        def jdkHome = packageJdk.get().metadata.installationPath.asFile
+        def jlink = new File(jdkHome, 'bin/jlink.exe')
+        def runtime = windowsRuntimeImage.get().asFile
+        delete(runtime)
+        runtime.parentFile.mkdirs()
+
+        project.providers.exec {
+            commandLine jlink.absolutePath,
+                    '--add-modules', 'java.se,jdk.unsupported,jdk.crypto.ec',
+                    '--strip-debug',
+                    '--no-header-files',
+                    '--no-man-pages',
+                    '--compress=2',
+                    '--output', runtime.absolutePath
+        }.result.get().assertNormalExitValue()
+        if (!new File(runtime, 'bin/java.exe').isFile()) {
+            throw new GradleException('jlink did not produce the bundled Windows Java runtime.')
+        }
+    }
+}
+
+tasks.register('packageWindows') {
+    group = 'distribution'
+    description = 'Creates a per-user Windows MSI with a bundled Java runtime.'
+    dependsOn tasks.named('installDist'), tasks.named('buildWindowsRuntime')
+    inputs.property('windowsAppVersion', windowsAppVersion)
+    outputs.dir(windowsInstallerDirectory)
+    doLast {
+        if (!System.getProperty('os.name').toLowerCase(Locale.ROOT).contains('windows')) {
+            throw new GradleException('The Windows installer must be built on Windows.')
+        }
+
+        def jdkHome = packageJdk.get().metadata.installationPath.asFile
+        def jpackage = new File(jdkHome, 'bin/jpackage.exe')
+        def appLibDirectory = layout.buildDirectory.dir(
+                "install/${application.applicationName}/lib").get().asFile
+        def mainJar = tasks.named('jar').get().archiveFile.get().asFile.name
+        def destination = windowsInstallerDirectory.get().asFile
+        delete(destination)
+        destination.mkdirs()
+
+        project.providers.exec {
+            commandLine jpackage.absolutePath,
+                    '--type', 'msi',
+                    '--input', appLibDirectory.absolutePath,
+                    '--main-jar', mainJar,
+                    '--main-class', application.mainClass.get(),
+                    '--name', application.applicationName,
+                    '--app-version', windowsAppVersion.get(),
+                    '--vendor', 'dpanhan',
+                    '--description', 'Controle de empréstimos de aparelhos',
+                    '--runtime-image', windowsRuntimeImage.get().asFile.absolutePath,
+                    '--dest', destination.absolutePath,
+                    '--win-per-user-install',
+                    '--win-menu',
+                    '--win-menu-group', 'Controle de Empréstimos',
+                    '--win-shortcut',
+                    '--win-upgrade-uuid', '2f45cba1-4f4e-4d3e-979d-cf8af52d2514'
+        }.result.get().assertNormalExitValue()
+
+        def installers = fileTree(destination).matching { include '*.msi' }.files
+        if (installers.size() != 1 || installers.first().length() == 0) {
+            throw new GradleException("Expected one non-empty Windows MSI in ${destination}.")
+        }
+    }
+}
+
+def originalMdb = layout.projectDirectory.file('Empr.mdb')
+def proofCopy = layout.buildDirectory.file('proof/Empr-proof-copy.mdb')
+
+tasks.register('prepareMdbCopy') {
+    group = 'verification'
+    description = 'Creates a fresh disposable copy of the ignored local MDB.'
+    inputs.file(originalMdb).optional()
+    outputs.file(proofCopy)
+    outputs.upToDateWhen { false }
+    doLast {
+        if (!originalMdb.asFile.isFile()) {
+            throw new GradleException('Place the ignored local Empr.mdb in the project root first.')
+        }
+        def copy = proofCopy.get().asFile
+        copy.parentFile.mkdirs()
+        java.nio.file.Files.copy(
+                originalMdb.asFile.toPath(),
+                copy.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+    }
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+    if (originalMdb.asFile.isFile()) {
+        dependsOn tasks.named('prepareMdbCopy')
+        systemProperty 'mdb.copy', proofCopy.get().asFile.absolutePath
+    }
+}
+
+tasks.register('proveMdb', JavaExec) {
+    group = 'verification'
+    description = 'Proves UCanAccess read/write/integrity on a disposable MDB copy.'
+    dependsOn tasks.named('prepareMdbCopy')
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'dpanhan.proof.MdbProof'
+    args proofCopy.get().asFile.absolutePath
+}

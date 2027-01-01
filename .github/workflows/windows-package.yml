@@ -1,0 +1,62 @@
+name: Windows package
+
+on:
+  pull_request:
+    branches:
+      - implement/java-migration
+  push:
+    branches:
+      - implement/java-migration
+      - implement/ticket-7
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-package:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Install WiX Toolset required by jpackage
+        shell: pwsh
+        run: |
+          choco install wixtoolset --version=3.14.1 --yes --no-progress
+          $wixBin = Get-ChildItem 'C:\Program Files (x86)' -Directory -Filter 'WiX Toolset*' |
+            ForEach-Object { Join-Path $_.FullName 'bin' } |
+            Where-Object { Test-Path (Join-Path $_ 'candle.exe') } |
+            Select-Object -First 1
+          if (-not $wixBin) { throw 'WiX Toolset 3 candle.exe was not found.' }
+          $wixVersion = & (Join-Path $wixBin 'candle.exe') -? 2>&1 | Out-String
+          if ($wixVersion -notmatch 'version 3\.14') { throw 'WiX Toolset 3.14 is required.' }
+          $env:PATH = "$wixBin;$env:PATH"
+          "PATH=$env:PATH" >> $env:GITHUB_ENV
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            throw 'WiX candle.exe is required by jpackage.'
+          }
+
+      - name: Test and build per-user installer
+        run: .\gradlew.bat --no-daemon clean test packageWindows
+
+      - name: Test installation, upgrade and removal with synthetic files
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem build/windows-installer/*.msi | Select-Object -First 1
+          if (-not $msi) { throw 'The Windows package task produced no MSI.' }
+          .\scripts\windows\Test-WindowsInstaller.ps1 -MsiPath $msi.FullName
+
+      - name: Verify backup and rollback safeguards with synthetic data
+        shell: pwsh
+        run: .\scripts\windows\Test-MdbSafety.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controle-de-emprestimos-windows-msi
+          path: build/windows-installer/*.msi
+          if-no-files-found: error
